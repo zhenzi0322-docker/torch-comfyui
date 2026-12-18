@@ -51,6 +51,10 @@ RUN python -m pip uninstall flash-attn -y && python -m pip install starlette==0.
 
 RUN mkdir -p /etc/supervisor/conf.d
 
+RUN mv /workspace/conf/d-restart /usr/local/bin/d-restart
+
+RUN chomd +x /usr/local/bin/d-restart
+
 RUN mv /workspace/conf/redis.conf /etc/redis/redis.conf
 
 RUN mv /workspace/conf/redis-service.conf /etc/supervisor/conf.d/
