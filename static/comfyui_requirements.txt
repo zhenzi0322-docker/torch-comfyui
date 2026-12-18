@@ -36,7 +36,6 @@ spandrel
 pydantic~=2.0
 pydantic-settings~=2.0
 PyOpenGL>=3.1.8
-comfy-angle
 glfw
 facexlib
 segment_anything
@@ -55,3 +54,5 @@ watchdog
 qwen-vl-utils
 redis
 GitPython
+comfy-aimdo
+comfy-angle

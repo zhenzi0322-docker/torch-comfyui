@@ -23,7 +23,6 @@ transformers==4.57.6
 ultralytics
 urllib3
 uvicorn
-python-logging-loki
 volcengine_python_sdk[standard]
 volcengine
 Wand
@@ -31,7 +30,6 @@ toml
 websockets
 bitsandbytes
 accelerate
-python-multipart
 aliyun-python-sdk-viapiutils
 viapi-utils
 alibabacloud_imageseg20191230
@@ -40,8 +38,9 @@ netifaces
 ufile
 ucloud-sdk-python3
 tencentcloud-sdk-python
-diffusers==0.39.0
-multibucket
-tensorrt==11.2.1.2
+diffusers==0.38.0
 maillite
 nvidia-ml-py
+loki_service
+imgnorm
+multibucket
