@@ -53,7 +53,7 @@ RUN mkdir -p /etc/supervisor/conf.d
 
 RUN mv /workspace/conf/d-restart /usr/local/bin/d-restart
 
-RUN chomd +x /usr/local/bin/d-restart
+RUN chmod +x /usr/local/bin/d-restart
 
 RUN mv /workspace/conf/redis.conf /etc/redis/redis.conf
 
