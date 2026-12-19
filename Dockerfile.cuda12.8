@@ -47,7 +47,7 @@ RUN python -m pip install -r /tmp/demo.txt && rm -f /tmp/demo.txt
 
 RUN python -m pip install --no-build-isolation git+https://github.com/facebookresearch/sam2 -vv
 
-RUN python -m pip uninstall flash-attn -y && python -m pip install starlette==0.52.1
+RUN python -m pip uninstall flash-attn -y && python -m pip install starlette
 
 RUN mkdir -p /etc/supervisor/conf.d
 
