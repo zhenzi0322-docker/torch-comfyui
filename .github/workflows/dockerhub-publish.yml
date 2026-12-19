@@ -1,0 +1,86 @@
+name: Publish to Docker Hub
+
+# 只发 Docker Hub，手动触发，每次产出最新的 :latest
+# ACR 推送走 docker-build.yml（打 tag 时自动触发），两者互不影响
+on:
+  workflow_dispatch:
+    inputs:
+      dockerfile:
+        description: 选择要构建的 Dockerfile 变体
+        type: choice
+        required: true
+        default: Dockerfile
+        options:
+          - Dockerfile
+          - Dockerfile.cuda12.8
+          - Dockerfile.cuda13.2
+      no_cache:
+        description: 完全重新构建（忽略 GHA 缓存）
+        type: boolean
+        required: false
+        default: false
+
+env:
+  NAMESPACE: zhenzi0322
+  IMAGE_NAME: torch-comfyui
+  # 关掉 buildx 默认 attestation，避免推送出 OCI index 结构
+  BUILDX_NO_DEFAULT_ATTESTATIONS: 1
+
+# 同一时间只允许一个发布任务，防止两个 run 互相覆盖 latest
+concurrency:
+  group: publish-dockerhub
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+        with:
+          driver: docker-container
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          registry: docker.io
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_PASSWORD }}
+
+      # 由 dockerfile 变体推导 cuda 后缀，和 docker-build.yml 的命名保持一致
+      - name: Resolve meta
+        id: meta
+        run: |
+          case "${{ inputs.dockerfile }}" in
+            Dockerfile)          CUDA_SUFFIX=cu13.0 ;;
+            Dockerfile.cuda12.8) CUDA_SUFFIX=cu12.8 ;;
+            Dockerfile.cuda13.2) CUDA_SUFFIX=cu13.2 ;;
+            *) echo "unknown dockerfile: ${{ inputs.dockerfile }}" && exit 1 ;;
+          esac
+          echo "CUDA_SUFFIX=${CUDA_SUFFIX}" >> $GITHUB_OUTPUT
+
+      - name: Build and push
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./${{ inputs.dockerfile }}
+          push: true
+          # 每次都拉最新 base 镜像（pytorch/pytorch:2.10.0-cuda13.0-cudnn9-runtime 等可能被上游重推）
+          pull: true
+          no-cache: ${{ inputs.no_cache }}
+          provenance: false
+          sbom: false
+          outputs: type=image,oci-mediatypes=false
+          tags: |
+            ${{ env.NAMESPACE }}/${{ env.IMAGE_NAME }}:latest
+            ${{ env.NAMESPACE }}/${{ env.IMAGE_NAME }}:latest-${{ steps.meta.outputs.CUDA_SUFFIX }}
+          cache-from: type=gha,scope=dockerhub-${{ steps.meta.outputs.CUDA_SUFFIX }}
+          cache-to: type=gha,mode=max,scope=dockerhub-${{ steps.meta.outputs.CUDA_SUFFIX }}
+          platforms: linux/amd64
+
+      - name: Inspect pushed manifest
+        run: |
+          docker buildx imagetools inspect ${{ env.NAMESPACE }}/${{ env.IMAGE_NAME }}:latest

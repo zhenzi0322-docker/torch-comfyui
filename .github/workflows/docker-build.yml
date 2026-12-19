@@ -2,6 +2,21 @@ name: Build and Push Docker Image
 
 on:
   workflow_dispatch:
+    inputs:
+      version:
+        description: 镜像版本号（作为 ACR 标签前缀），例如 v1.2.3
+        type: string
+        required: true
+      dockerfile:
+        description: 只构建指定变体（all = 按 matrix 全跑）
+        type: choice
+        required: false
+        default: all
+        options:
+          - all
+          - Dockerfile
+          - Dockerfile.cuda12.8
+          - Dockerfile.cuda13.2
   push:
     tags:
       - "v*"
@@ -46,12 +61,33 @@ jobs:
       - name: Extract tag name
         id: meta
         run: |
-          TAG=${GITHUB_REF#refs/tags/}
+          # 手动触发用输入的版本号；打 git tag 触发则从 refs/tags/vX.Y.Z 提取
+          TAG="${{ inputs.version }}"
+          if [ -z "$TAG" ]; then
+            TAG="${GITHUB_REF#refs/tags/}"
+          fi
+
+          # 手动触发时 GITHUB_REF 是 refs/heads/xxx，脱不掉前缀会拼出含 / 的非法标签，
+          # 所以这里兼做一个保护，避免白跑几十分钟构建后才在 push 阶段报错
+          case "$TAG" in
+            refs/*) echo "::error::未获取到版本号，手动触发请填写 version 输入项"; exit 1 ;;
+          esac
+
+          # Docker 标签只允许 [a-zA-Z0-9_][a-zA-Z0-9._-]*
+          if ! echo "$TAG" | grep -Eq '^[a-zA-Z0-9_][a-zA-Z0-9._-]{0,127}$'; then
+            echo "::error::版本号不合法：$TAG（仅允许字母数字开头，后续可含 . _ -，最长 128）"
+            exit 1
+          fi
+
           echo "TAG=${TAG}" >> $GITHUB_OUTPUT
           echo "DATE=$(date +%Y%m%d)" >> $GITHUB_OUTPUT
+          echo "推送标签前缀：$TAG"
 
+      # 只推阿里云 ACR；Docker Hub 发布走 dockerhub-publish.yml
       - name: Build and push
         uses: docker/build-push-action@v5
+        # git tag 触发时 inputs 为空，靠 github.event_name 兜底，否则所有 matrix 会被误跳过
+        if: ${{ github.event_name == 'push' || inputs.dockerfile == 'all' || inputs.dockerfile == matrix.dockerfile }}
         with:
           context: .
           file: ./${{ matrix.dockerfile }}
@@ -61,7 +97,6 @@ jobs:
           outputs: type=image,oci-mediatypes=false
           tags: |
             ${{ env.REGISTRY }}/${{ env.NAMESPACE }}/${{ env.IMAGE_NAME }}:${{ steps.meta.outputs.TAG }}-${{ matrix.cuda_suffix }}
-            ${{ env.REGISTRY }}/${{ env.NAMESPACE }}/${{ env.IMAGE_NAME }}:latest-${{ matrix.cuda_suffix }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=acr-${{ matrix.cuda_suffix }}
+          cache-to: type=gha,mode=max,scope=acr-${{ matrix.cuda_suffix }}
           platforms: linux/amd64
