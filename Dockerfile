@@ -39,14 +39,15 @@ RUN pip config set global.index-url https://pypi.tuna.tsinghua.edu.cn/simple
 # RUN wget -P /tmp https://github.com/nunchaku-ai/nunchaku/releases/download/v1.2.1/nunchaku-1.2.1+cu13.0torch2.10-cp312-cp312-linux_x86_64.whl
 
 # RUN python -m pip install /tmp/nunchaku-1.2.1+cu13.0torch2.10-cp312-cp312-linux_x86_64.whl
+RUN python -m pip install pip -U
 
-RUN python -m pip install pip -U && python -m pip install -r /tmp/server_requirements.txt && \
+RUN python -m pip install --no-build-isolation git+https://github.com/facebookresearch/sam2 -vv
+
+RUN python -m pip install -r /tmp/server_requirements.txt && \
     python -m pip install -r /tmp/comfyui_requirements.txt && \
     rm -f /tmp/comfyui_requirements.txt /tmp/server_requirements.txt && mkdir -p /workspace/logs
 
 RUN python -m pip install -r /tmp/demo.txt && rm -f /tmp/demo.txt
-
-RUN python -m pip install --no-build-isolation git+https://github.com/facebookresearch/sam2 -vv
 
 RUN python -m pip uninstall flash-attn -y && python -m pip install starlette
 
