@@ -1,0 +1,30 @@
+# 统一行尾：入库和检出都用 LF
+# 背景：本机 core.autocrlf=true，工作区的 conf/d-restart 实际是 CRLF。
+#       CI 在 Linux 上 checkout 拿到的是 LF 所以没事，但直接在本机 docker build
+#       会把 CRLF 版本打进镜像，脚本首行变成 #!/bin/sh\r，运行时报
+#       bad interpreter: /bin/sh^M。这里显式锁定，不依赖各机器的 git 配置。
+* text=auto eol=lf
+
+# 明确按文本处理，避免被误判为二进制
+conf/d-restart   text eol=lf
+Dockerfile*      text eol=lf
+*.yml            text eol=lf
+*.yaml           text eol=lf
+*.conf           text eol=lf
+*.txt            text eol=lf
+*.md             text eol=lf
+
+# 二进制一律不做换行转换
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.gif  binary
+*.ico  binary
+*.pdf  binary
+*.zip  binary
+*.gz   binary
+*.whl  binary
+*.pt   binary
+*.pth  binary
+*.bin  binary
+*.safetensors binary

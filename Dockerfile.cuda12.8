@@ -31,8 +31,6 @@ COPY static/comfyui_requirements.txt /tmp/comfyui_requirements.txt
 COPY static/server_requirements.txt /tmp/server_requirements.txt
 COPY static/demo.txt /tmp/demo.txt
 
-COPY conf /workspace/conf
-
 RUN pip config set global.index-url https://pypi.tuna.tsinghua.edu.cn/simple
 
 # RUN wget -P /tmp https://github.com/nunchaku-ai/nunchaku/releases/download/v1.2.1/nunchaku-1.2.1+cu12.8torch2.10-cp312-cp312-linux_x86_64.whl
@@ -49,12 +47,9 @@ RUN python -m pip install --no-build-isolation git+https://github.com/facebookre
 
 RUN python -m pip uninstall flash-attn -y && python -m pip install starlette
 
-RUN mkdir -p /etc/supervisor/conf.d
-
-RUN mv /workspace/conf/d-restart /usr/local/bin/d-restart
-
-RUN chmod +x /usr/local/bin/d-restart
-
-RUN mv /workspace/conf/redis.conf /etc/redis/redis.conf
-
-RUN mv /workspace/conf/redis-service.conf /etc/supervisor/conf.d/
+# 放到最后：改 conf 下的文件不会再把前面所有 pip 层缓存打掉
+# --chmod 直接补上可执行位（git 里 conf/d-restart 是 100644），免掉 mv + chmod 两个层
+# COPY 会自动建目标目录，所以原来的 mkdir -p /etc/supervisor/conf.d 也删了
+COPY --chmod=0755 conf/d-restart /usr/local/bin/d-restart
+COPY conf/redis.conf /etc/redis/redis.conf
+COPY conf/redis-service.conf /etc/supervisor/conf.d/
