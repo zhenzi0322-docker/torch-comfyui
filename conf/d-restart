@@ -21,7 +21,7 @@ cleanup() {
 trap cleanup EXIT INT TERM
 
 echo "[d-restart] $(date '+%F %T') id=$ID set $FLAG"
-redis-cli SET "$FLAG" 22
+redis-cli SET "$FLAG" "exit"
 
 n=0
 while [ "$(redis-cli -n "$DB" DBSIZE)" -gt 0 ]; do
