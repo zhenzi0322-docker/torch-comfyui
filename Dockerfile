@@ -1,4 +1,5 @@
-FROM pytorch/pytorch:2.10.0-cuda13.0-cudnn9-runtime
+# FROM pytorch/pytorch:2.10.0-cuda13.0-cudnn9-runtime
+FROM zhenzi0322/torch-comfyui:latest-cu13.0
 
 ENV HOSTNAME='comfyui-gpu'
 ENV PIP_BREAK_SYSTEM_PACKAGES=1
