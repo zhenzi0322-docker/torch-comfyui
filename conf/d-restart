@@ -23,12 +23,17 @@ trap cleanup EXIT INT TERM
 echo "[d-restart] $(date '+%F %T') 开始 id=$ID set $FLAG"
 redis-cli SET "$FLAG" "exit"
 
+echo "[d-restart] $(date '+%F %T') 开始等待 DB$DB 清空（最长 ${MAX}s）"
 n=0
-while [ "$(redis-cli -n "$DB" DBSIZE)" -gt 0 ]; do
+size=$(redis-cli -n "$DB" DBSIZE)
+while [ "${size:-0}" -gt 0 ]; do
+  echo "[d-restart] $(date '+%F %T') DB$DB 待清空 size=$size 已等待 ${n}s/${MAX}s"
   n=$((n+5))
   [ "$n" -ge "$MAX" ] && { echo "DB$DB not empty after ${MAX}s" >&2; exit 1; }
   sleep 5
+  size=$(redis-cli -n "$DB" DBSIZE)
 done
+echo "[d-restart] $(date '+%F %T') DB$DB 已清空，用时 ${n}s"
 
 supervisorctl restart "$SUP"
 echo "[d-restart] 等待 ${WAIT}s 后执行删除Redis标志 $FLAG 重新监听获取任务"
