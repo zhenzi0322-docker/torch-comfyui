@@ -20,7 +20,7 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
-echo "[d-restart] $(date '+%F %T') id=$ID set $FLAG"
+echo "[d-restart] $(date '+%F %T') 开始 id=$ID set $FLAG"
 redis-cli SET "$FLAG" "exit"
 
 n=0
@@ -31,7 +31,13 @@ while [ "$(redis-cli -n "$DB" DBSIZE)" -gt 0 ]; do
 done
 
 supervisorctl restart "$SUP"
-echo "[d-restart] wait ${WAIT}s"
+echo "[d-restart] 等待 ${WAIT}s 后执行删除Redis标志 $FLAG 重新监听获取任务"
 sleep "$WAIT"
 redis-cli DEL "$FLAG"
-echo "[d-restart] done"
+
+# 最后等待 3 秒再取一次 supervisorctl 状态，便于在 ansible 输出中确认服务已恢复
+sleep 3
+STATUS=$(supervisorctl status 2>&1) || true
+echo "[d-restart] supervisorctl 服务状态:"
+printf '%s\n' "$STATUS"
+echo "[d-restart] 结束"
